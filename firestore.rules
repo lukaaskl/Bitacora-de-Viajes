@@ -33,6 +33,26 @@ service cloud.firestore {
       allow read, write: if esAdmin();
     }
 
+    // Contenido público del sitio web (texto, galería): todos leen, solo el administrador escribe.
+    match /sitio/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+    match /galeria/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Cotizaciones del formulario público: cualquiera crea (con límites), solo el administrador lee y gestiona.
+    match /cotizaciones/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nombre','empresa','contacto','carga','cantidad','origen','destino','fecha','comentario','estado','creado'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 100
+        && request.resource.data.contacto is string && request.resource.data.contacto.size() > 0 && request.resource.data.contacto.size() <= 120
+        && request.resource.data.get('comentario', '').size() <= 1000
+        && request.resource.data.estado == 'nuevo';
+      allow read, update, delete: if esAdmin();
+    }
+
     // Solicitudes de registro: cada persona crea la suya; el administrador decide.
     match /solicitudes/{mail} {
       allow create, update: if verificado() && correo() == mail && request.resource.data.uid == request.auth.uid;
