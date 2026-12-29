@@ -28,6 +28,11 @@ service cloud.firestore {
       allow write: if esAdmin();
     }
 
+    // Contenido privado del portal (manual de marca): solo el administrador.
+    match /privado/{id} {
+      allow read, write: if esAdmin();
+    }
+
     // Solicitudes de registro: cada persona crea la suya; el administrador decide.
     match /solicitudes/{mail} {
       allow create, update: if verificado() && correo() == mail && request.resource.data.uid == request.auth.uid;
